@@ -24,5 +24,4 @@ namespace MafiaMP::Shared::RPC {
 
     // Commands
     inline constexpr auto kSetEnvironment = FW_RPC_IDENTIFIER("MafiaMP::SetEnvironment");
-    inline constexpr auto kSpawnCar       = FW_RPC_IDENTIFIER("MafiaMP::SpawnCar");
 } // namespace MafiaMP::Shared::RPC

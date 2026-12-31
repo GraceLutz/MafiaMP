@@ -153,22 +153,6 @@ namespace MafiaMP {
             }
             Scripting::Vehicle::EventVehiclePlayerLeave(vehicleId, player->GetNetworkID());
         }
-
-        // Wire: <modelName>.
-        void OnSpawnCar(MafiaNet::BitStream *bs, MafiaNet::Packet *, void *) {
-            MafiaNet::RakString modelName;
-            if (!bs->Read(modelName)) {
-                return;
-            }
-            auto *engine = Replication();
-            if (!engine) {
-                return;
-            }
-            if (auto *vehicle = dynamic_cast<Shared::Entities::VehicleEntity *>(engine->CreateEntity(Shared::Entities::VehicleTypeId()))) {
-                vehicle->modelName       = modelName.C_String();
-                vehicle->streaming.range = Shared::Entities::VehicleEntity::kStreamRange;
-            }
-        }
     } // namespace
 
     void Server::PostInit() {
@@ -359,7 +343,6 @@ namespace MafiaMP {
         rpc->RegisterSlot(net->ResolveIdentifier(Shared::RPC::kHumanDeath), &OnHumanDeath, nullptr, 0);
         rpc->RegisterSlot(net->ResolveIdentifier(Shared::RPC::kVehiclePlayerEnter), &OnVehiclePlayerEnter, nullptr, 0);
         rpc->RegisterSlot(net->ResolveIdentifier(Shared::RPC::kVehiclePlayerLeave), &OnVehiclePlayerLeave, nullptr, 0);
-        rpc->RegisterSlot(net->ResolveIdentifier(Shared::RPC::kSpawnCar), &OnSpawnCar, nullptr, 0);
     }
 
     v8::Local<v8::Value> Server::WrapScriptPlayer(v8::Isolate *isolate, uint64_t networkId) {
