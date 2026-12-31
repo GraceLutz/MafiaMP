@@ -71,20 +71,22 @@ namespace MafiaMP {
         // --- Raw RPC4 event handlers ---
 
         // Wire: <shooter NetworkID><aimPos><aimDir><unk0><unk1>. Relayed to everyone but the shooter.
+        // The shooter is the sender's own human: the id on the wire is not trusted, or one player
+        // could fire for another.
         void OnHumanShoot(MafiaNet::BitStream *bs, MafiaNet::Packet *packet, void *) {
-            uint64_t shooterId = 0;
+            uint64_t claimedId = 0;
             glm::vec3 aimPos {}, aimDir {};
             bool unk0 = false, unk1 = false;
-            bs->Read(shooterId);
-            bs->Read(aimPos);
-            bs->Read(aimDir);
-            bs->Read(unk0);
-            bs->Read(unk1);
-
-            auto *net = static_cast<Framework::Networking::NetworkServer *>(Framework::CoreModules::GetNetworkPeer());
-            if (!net) {
+            if (!bs->Read(claimedId) || !bs->Read(aimPos) || !bs->Read(aimDir) || !bs->Read(unk0) || !bs->Read(unk1)) {
                 return;
             }
+
+            auto *net     = static_cast<Framework::Networking::NetworkServer *>(Framework::CoreModules::GetNetworkPeer());
+            auto *shooter = ViewerHuman(MafiaNet::ToPeerGuid(packet->guid));
+            if (!net || !shooter) {
+                return;
+            }
+            const uint64_t shooterId = shooter->GetNetworkID();
             MafiaNet::BitStream out;
             out.Write(shooterId);
             out.Write(aimPos);
@@ -94,17 +96,21 @@ namespace MafiaMP {
             net->SignalExcept(Shared::RPC::kHumanShoot, out, packet->guid);
         }
 
-        // Wire: <shooter NetworkID><unk0>. Relayed to everyone but the shooter.
+        // Wire: <shooter NetworkID><unk0>. Relayed to everyone but the shooter, who is resolved
+        // from the sender as in OnHumanShoot.
         void OnHumanReload(MafiaNet::BitStream *bs, MafiaNet::Packet *packet, void *) {
-            uint64_t shooterId = 0;
+            uint64_t claimedId = 0;
             int unk0           = 0;
-            bs->Read(shooterId);
-            bs->Read(unk0);
-
-            auto *net = static_cast<Framework::Networking::NetworkServer *>(Framework::CoreModules::GetNetworkPeer());
-            if (!net) {
+            if (!bs->Read(claimedId) || !bs->Read(unk0)) {
                 return;
             }
+
+            auto *net     = static_cast<Framework::Networking::NetworkServer *>(Framework::CoreModules::GetNetworkPeer());
+            auto *shooter = ViewerHuman(MafiaNet::ToPeerGuid(packet->guid));
+            if (!net || !shooter) {
+                return;
+            }
+            const uint64_t shooterId = shooter->GetNetworkID();
             MafiaNet::BitStream out;
             out.Write(shooterId);
             out.Write(unk0);
