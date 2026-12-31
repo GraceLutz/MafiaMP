@@ -9,6 +9,7 @@
 #include "sdk/mafia/framework/c_mafia_framework_interfaces.h"
 
 #include <core_modules.h>
+#include <logging/logger.h>
 #include <networking/replication/entity_registry.h>
 #include <networking/replication/replication_manager.h>
 #include <networking/replication/replication_manager.h>
@@ -76,6 +77,12 @@ namespace MafiaMP::Core::Modules {
         // Every snapshot corrects the whole error, as for humans (Human::RequestPed).
         interpolator.GetPosition()->SetErrorContributionDelayRange(0.0f, Core::gApplication->GetTickIntervalMs());
         interpolator.GetRotation()->SetErrorContributionDelayRange(0.0f, Core::gApplication->GetTickIntervalMs());
+        // No spawner for this model (the game has no such car): the vehicle stays without a game
+        // object, as while one is still loading. The name is the server's, not ours to trust.
+        if (!info) {
+            Framework::Logging::GetLogger("Vehicle")->warn("No game model '{}' for vehicle {}", modelName, GetNetworkID());
+            return;
+        }
         info->SetRequestFinishCallback(&OnVehicleRequestFinish);
         info->SetReturnCallback(&OnVehicleReturned);
         info->SetNetworkEntity(this);
